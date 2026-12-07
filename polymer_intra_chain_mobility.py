@@ -165,6 +165,9 @@ def main():
 
             if rate_equation_type == 'marcus':
 
+                if any(string in property for string in ('mobility_diffusivity', 'mobility_3d')):
+                    field = 0.0
+
                 rate_index=hopping_rate.marcus(ichain,n_site,sru_length,sigma_alpha_dynamic,
                             sigma_beta_dynamic,Lambda,T,field,carrier,obc_or_pbc,output_folder)
 
@@ -203,14 +206,14 @@ def main():
         V_inter = float(os.environ.get('V_INTER', '0.03'))
         P = float(os.environ.get('P_PERSIST', '50.0'))
 
-        D_3D, mu_3D, index_3d = diffusivity3d.main( n_chain, n_site, sru_length, carrier, T, output_folder, V_inter=V_inter, P=P) 
+        D_3D, mu_3D, index_3d = diffusivity3d.main( n_chain, n_site, sru_length, carrier, T, Lambda, output_folder, V_inter=V_inter, P=P) 
 
         if index_3d != 0:
             print('Error - 3D diffusivity calculation', flush=True)
         else:
-            print(f'3D mobility = {mu_3D:.6e} cm^2/(V.s)', flush=True)
+            print(f'3D mobility = {mu_3D:.10e} cm^2/(V.s)', flush=True)
     
-    if any(string in property for string in ('mobility_steady_state','mobility_diffusivity','mobility_3d' )):
+    if any(string in property for string in ('mobility_steady_state','mobility_diffusivity' )):
         with open('mobility_list.dat','w+') as mobility_file:
             for ii in range(0,n_chain):
                 mobility_file.write(str('{:.10f}'.format(mobility[ii]))+'\n')
