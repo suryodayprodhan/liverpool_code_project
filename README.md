@@ -7,7 +7,7 @@ To successfully run the code, the user must have the following activated in the 
 
 **Compilation:**
 The Fortran 90 codes have been compiled using numpy.f2py tool using Intel Fortran compiler. The user should import the 
-Intel compiler module before the compilation. The compilation code is given in the file **f2py_compile**.
+Intel compiler module before the compilation. The compilation code is given in the file **f2py_compile.sh**.
 
 **Running the code:**
 The primary code the user runs is **polymer_intra_chain_mobility.py**. The user can choose to use the **DEFAULT_INPUT** 
@@ -24,7 +24,7 @@ The format for the input file is as follows:
 **1. comment line  
 2. blank line  
 3. n_chain: No. of instances of the randomized 1D model Hamiltonian of the polymer; must be an integer and >=1  
-4. property: Physical property to be determined; must be a string - either 'mobility' or 'diffusivity' or 'ipr' or 'll'  
+4. property: Physical property to be determined; must be a string - either 'mobility_steady_state' or 'mobility_diffusivity' or 'mobility_3d' (optionally followed by 'ipr' and/or 'll')  
 5. n_site: No. of SRU in polymer chain; must be an integer and >=2  
 6. obc_or_pbc: Open/periodic boundary condition applied to the polymer chain; must be a string - either 'obc' or 'pbc'  
 7. alpha: Average on-site energy  
@@ -40,6 +40,25 @@ The format for the input file is as follows:
 17. sru_length: SRU length  
 18. carrier: carrier type; must be a string - either 'h' or 'e'  
 19. blank line**  
+
+**Optional input:**
+Optional parameters follow the blank line that ends the main input, one per line as `key = value`, in any order.
+The file must still end with a blank line. Optional parameters that are required by a property must be given
+when that property is requested; otherwise the input check fails.
+
+- V_inter: inter-chain coupling (eV), > 0; required for 'mobility_3d'  
+- P: persistence length of the chain (angstrom), > 0; required for 'mobility_3d'  
+
+Example ending of an input file for 'mobility_3d':
+
+```
+10.0
+h
+
+V_inter = 0.01
+P = 50.0
+
+```
 
 **Output:**
 The program currently calculates the energies of localized states of the disordered Hamiltonian, their coefficients, their 

@@ -116,7 +116,7 @@ def main(n_chain, n_site, sru_length, carrier, T,
 
     except Exception as err:
         print(f"  ERROR in 3D diffusivity: {err}", flush=True)
-        return 0.0, 0.0, 1                                 # failed
+        return 0.0, 0.0, 1, {}                             # failed
 
     # Validity check: contour distance travelled before escape vs chain length
     L_chain = n_site * sru_length                      # Angstrom
@@ -133,6 +133,18 @@ def main(n_chain, n_site, sru_length, carrier, T,
               "infinite-chain WLC overestimates D_3D")
 
 
-    return D_3D_cm2, mu_3D, 0                              # success
+    # Values returned for analysis (written to file by the main program)
+    #   r2_esc: mean squared 3D displacement during one stay on a chain,
+    #           <R^2>_esc = Integral <R^2(t)> k_esc exp(-k_esc t) dt = 6 D_3D tau2
+    results = {
+        'D1D':    D_contour * 1e-16,         # cm^2/s   (chain-averaged contour diffusivity)
+        'k_esc':  k_esc,                     # s^-1
+        'r2_esc': 6.0 * D_3D * tau2,         # Angstrom^2
+        'l':      ell,                       # Angstrom (contour distance before escape)
+        'D_3D':   D_3D_cm2,                  # cm^2/s
+        'mu_3D':  mu_3D,                     # cm^2/(V.s)
+    }
+
+    return D_3D_cm2, mu_3D, 0, results                     # success
 
 ################################################################################################
