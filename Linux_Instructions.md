@@ -6,7 +6,8 @@ This code has two parts:
    `hopping_rate`, `steady_state_mobility`) compiled with f2py into
    Python-importable modules.
 2. **Python scripts** (`polymer_intra_chain_mobility.py`, `diffusivity.py`,
-   `mobility_sweep.py`, etc.) that import those compiled modules.
+   `diffusivity3d.py`, `escape_rate.py`, and the sweep scripts in
+   `TestExample/`) that use those compiled modules.
 
 The code is built with the **Intel oneAPI toolkit** (the `ifx` Fortran
 compiler and Intel MKL for LAPACK/BLAS), which gives optimized, high-
@@ -107,8 +108,9 @@ Version notes:
 - **numpy must be 1.x** (pinned to 1.26.4). The Fortran build via
   `numpy.f2py` uses `numpy.distutils`, which was removed in numpy 2.x, and
   compiled modules can crash under a numpy 2.x runtime. Do not upgrade numpy.
-- **scipy** is required by `diffusivity.py` (sparse matrix support).
-- **matplotlib** is required by `mobility_sweep.py` for the plots.
+- **scipy** is required by `diffusivity3d.py` (numerical integration and
+  special functions).
+- **matplotlib** is required by the sweep scripts in `TestExample/` for the plots.
 
 ---
 
@@ -131,19 +133,18 @@ in the current directory - these are the importable modules.
 
 ### Production vs debug flags
 
-For production runs (much faster), edit the `F90FLAGS` line in
-`f2py_compile.sh` from the debug flags:
-
-    F90FLAGS="-check bounds -traceback -O0 -g"
-
-to optimized flags:
+`f2py_compile.sh` builds with optimized production flags:
 
     F90FLAGS="-O3 -xHost"
 
+For debugging, edit that line to the debug flags:
+
+    F90FLAGS="-check bounds -traceback -O0 -g"
+
 `-O0` disables optimization and `-check bounds` checks every array access at
-runtime; switching to `-O3 -xHost` often gives a large speedup and takes full
-advantage of the Intel compiler's optimizations for your CPU. Keep the debug
-flags only when actually debugging.
+runtime, so debug builds are much slower. Switch back to `-O3 -xHost` for
+production runs; it takes full advantage of the Intel compiler's
+optimizations for your CPU.
 
 ---
 

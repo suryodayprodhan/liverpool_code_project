@@ -9,7 +9,7 @@ comment above the sweep).
 
 The single pipeline run:
     1. Writes an input file with 'mobility_3d' as property.
-    2. Sets V_INTER and P_PERSIST as environment variables.
+    2. Adds V_inter and P to the optional input section of that file.
     3. Runs polymer_intra_chain_mobility.py in the parent directory.
     4. Parses its output for D_contour ('Average D_1D = ...', printed by
        diffusivity3d.average_D_contour), D_3D ('D_3D = ...', printed by
@@ -94,7 +94,7 @@ template = [
     "0.0",            # 15 field
     "10.0",           # 16 sru_length
     "h",              # 17 carrier
-    ""
+    ""                # 18 blank line before the optional input section
 ]
 
 # Extract constants from template for escape_rate calls
@@ -128,22 +128,24 @@ MU3D_RE = re.compile(r"3D mobility\s*=\s*([0-9.eE+-]+)")
 
 def run_case(V_inter, P):
     """
-    Write the input file, set V_INTER and P_PERSIST env vars,
+    Write the input file (with V_inter and P in its optional section),
     run the main program, and return (D_3D, mu_3D, D_contour).
     D_contour (Angstrom^2/s), D_3D (cm^2/s) and mu_3D (cm^2/(V.s)) are
     parsed from the program's output. D_3D falls back to the Einstein
     relation mu_3D kB T / q if its line is missing; D_contour is None if
     its line could not be found.
     """
-    lines = list(template)
+    lines = list(template) + [
+        f"V_inter = {V_inter}",
+        f"P = {P}",
+        "",                    # input file must end with a blank line
+    ]
 
     input_path = os.path.join(script_dir, 'input_3d.txt')
     with open(input_path, 'w') as f:
         f.write('\n'.join(lines) + '\n')
 
     env = os.environ.copy()
-    env['V_INTER'] = str(V_inter)
-    env['P_PERSIST'] = str(P)
 
     label = f"V={V_inter}, P={P}"
     print(f"    Running: {label}")

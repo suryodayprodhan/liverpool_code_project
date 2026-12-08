@@ -6,7 +6,8 @@ This code has two parts:
    `hopping_rate`, `steady_state_mobility`) that must be compiled with f2py
    into Python-importable modules.
 2. **Python scripts** (`polymer_intra_chain_mobility.py`, `diffusivity.py`,
-   `mobility_sweep.py`, etc.) that import those compiled modules.
+   `diffusivity3d.py`, `escape_rate.py`, and the sweep scripts in
+   `TestExample/`) that use those compiled modules.
 
 The code is built with the **Intel oneAPI toolkit** (the `ifx` Fortran
 compiler and Intel MKL for LAPACK/BLAS) for optimized, high-performance
@@ -111,8 +112,9 @@ Package notes:
   so numpy no longer needs to be pinned.
 - **meson** and **ninja** — required by f2py's meson build backend on
   Python 3.12+. Without these, the build will fail.
-- **scipy** is required by `diffusivity.py` (sparse matrix support).
-- **matplotlib** is required by `mobility_sweep.py` for the plots.
+- **scipy** is required by `diffusivity3d.py` (numerical integration and
+  special functions).
+- **matplotlib** is required by the sweep scripts in `TestExample/` for the plots.
 
 ### 4. Build the Fortran modules
 

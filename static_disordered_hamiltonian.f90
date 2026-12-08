@@ -47,6 +47,12 @@ SUBROUTINE hamiltonian(ichain,n_site,alpha,beta,sigma_alpha_static,sigma_beta_st
     allocate(work(8*n_site),iwork(5*n_site),ifail(n_site))
     work=0.0d0; iwork=0; ifail=0
 
+!****************************************************************************
+!    Seed the random number generator with the chain-specific integer from Python
+!****************************************************************************
+
+    call init_random_seed(random_int)
+
 
 !****************************************************************************
 !    Allocation of the necessary matrices
