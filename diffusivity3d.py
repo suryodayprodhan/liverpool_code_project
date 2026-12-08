@@ -37,7 +37,7 @@ q = 1.0                  # elementary charge (eV per volt units)
 #################################################################
 
 ##########################FUNCTIONS########################################
-def z_wlc(t, D_contour, P):
+def rsq_wlc(t, D_contour, P):
 
     z = np.sqrt(D_contour * np.asarray(t, dtype=float)) / P
     return 2.0 * P**2 * ((2.0 / np.sqrt(np.pi)) * z - 1.0 + erfcx(z))
@@ -48,7 +48,7 @@ def Calculate_D3D(D_contour, P, k_esc):
     QUAD_LIMIT = 200
     REL_TOL = 1.0e-10
     def integrand(u):
-        return z_wlc(u * tau2, D_contour, P) * np.exp(-u)
+        return rsq_wlc(u * tau2, D_contour, P) * np.exp(-u)
     integral, _ = quad(integrand, 0.0, np.inf,
                        limit=QUAD_LIMIT, epsrel=REL_TOL)
     return integral / (6.0 * tau2)
@@ -71,16 +71,15 @@ def average_D_contour(n_chain, n_site, sru_length, carrier, T, output_folder):
 
     for ichain in range(1, n_chain + 1):
 
-        eigenvalues, eigenvectors, rates, co_ords = diffusivity.read_and_sort(
-            ichain, n_site, carrier, output_folder)
+        eigenvalues, eigenvectors, rates, co_ords = diffusivity.read_and_sort( ichain, n_site, carrier, output_folder)
 
-        nc = diffusivity.find_initial_state(eigenvalues, n_site, carrier)
+        nc = diffusivity.initial_state(eigenvalues, n_site, carrier)
 
-        msd_arr, dt = diffusivity.run_master_equation(
+        msd_arr, dt = diffusivity.master_equation(
             eigenvectors, rates, nc, n_site, sru_length,
             n_steps=diffusivity.N_STEPS)
 
-        mobility, D_cm2 = diffusivity.calculate_msd(
+        D_cm2 = diffusivity.calculate_msd(
             msd_arr, dt, T, n_steps=diffusivity.N_STEPS)
 
         D_contour = D_cm2 * 1e16     # convert cm^2/s -> Angstrom^2/s
@@ -102,24 +101,22 @@ def main(n_chain, n_site, sru_length, carrier, T,
          lambda_0, output_folder, V_inter, P):
 
 
-    print(f"\nStep 1: Contour diffusivity (averaging {n_chain} chains)")
+    try:
+        D_contour = average_D_contour(n_chain, n_site, sru_length, carrier, T, output_folder)
 
-    D_contour = average_D_contour(n_chain, n_site, sru_length, carrier, T, output_folder)
+        k_esc = escape_rate.main( n_chain, n_site, T, carrier, lambda_0, output_folder, V_inter)
 
-  
+        tau2 = 1.0 / k_esc
 
-    k_esc = escape_rate.main(
-        n_chain, n_site, V_inter, T, carrier, output_folder,
-        lambda_0)
-    print(f"  Average escape rate k_esc = {k_esc:.4e} s⁻¹", flush=True)
+        D_3D = Calculate_D3D(D_contour, P, k_esc)          # Angstrom^2/s
+        D_3D_cm2 = D_3D * 1e-16                            # cm^2/s
 
-    tau2 = 1.0 / k_esc
+        # Mobility via Einstein relation
+        mu_3D = D_3D * (q / (kB * T)) * 1e-16              # cm^2/(V.s)
 
-    D_3D = Calculate_D3D(D_contour, P, k_esc)          # Angstrom^2/s
-    D_3D_cm2 = D_3D * 1e-16                            # cm^2/s
-
-    # Mobility via Einstein relation
-    mu_3D = D_3D * (q / (kB * T)) * 1e-16              # cm^2/(V.s)
+    except Exception as err:
+        print(f"  ERROR in 3D diffusivity: {err}", flush=True)
+        return 0.0, 0.0, 1                                 # failed
 
     # Validity check: contour distance travelled before escape vs chain length
     L_chain = n_site * sru_length                      # Angstrom
@@ -136,6 +133,6 @@ def main(n_chain, n_site, sru_length, carrier, T,
               "infinite-chain WLC overestimates D_3D")
 
 
-    return D_3D_cm2, mu_3D
+    return D_3D_cm2, mu_3D, 0                              # success
 
 ################################################################################################

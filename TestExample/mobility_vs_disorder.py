@@ -17,9 +17,9 @@ Outputs two PNG plots inside Test_case:
 IMPORTANT: Run this after executing f2py compilation script and loading Intel API environment.
 """
 starting_sigma= 0.07
-upto_sigma= 0.10
-number_of_points= 4
-beta_list= [ 0.1]
+upto_sigma= 0.12
+number_of_points= 6
+beta_list= [0.05, 0.1]
 
 import os
 import sys
@@ -56,13 +56,13 @@ sigma_values = np.array( np.round( np.linspace( starting_sigma, upto_sigma, numb
 template = [
     "# Main Input",   # 0
     "",               # 1
-    "4",              # 2  n_chain
+    "20",              # 2  n_chain
     "mobility_diffusivity ipr ll",  # 3  property
     "600",            # 4  n_site
     "pbc",            # 5  obc_or_pbc
     "0.0",            # 6  alpha
     "0.10",           # 7  beta
-    "0.07",           # 8  sigma_alpha_static
+    "0.08",           # 8  sigma_alpha_static
     "0.0",            # 9  sigma_beta_static
     "marcus",         # 10 rate_equation_type
     "0.01",           # 11 sigma_alpha_dynamic
@@ -86,11 +86,9 @@ def run_case(property_str, beta, sigma_alpha, tag):
 
     # Method-dependent n_chain and n_site
     if property_str == 'mobility_steady_state':
-        lines[2] = '10'      # n_chain
         lines[4] = '200'     # n_site
     elif property_str == 'mobility_diffusivity':
-        lines[2] = '25'     # n_chain
-        lines[4] = '1000'    # n_site
+        lines[4] = '600'    # n_site
 
     lines[3] = property_str          # property
     lines[7] = str(beta)             # beta
@@ -161,7 +159,7 @@ def make_plot(method, filename, title):
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
     out_path = os.path.join(script_dir, filename)
-    plt.savefig(out_path, dpi=200)
+    plt.savefig(out_path, dpi=300)
     plt.close()
     print(f"Saved plot: {out_path}")
 

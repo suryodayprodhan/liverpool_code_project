@@ -65,8 +65,8 @@ def k_esc_pair(E_A, E_B, C_A, C_B, b, lambda_0, T, V_inter):
 ##############################################################################################
 
 ##############################EXECUTE###################################################
-def main(n_chain, n_site, V_inter, T, carrier, output_folder, lambda_0,
-         seed=0, verbose=True):
+def main(n_chain, n_site, T, carrier, lambda_0, output_folder, V_inter, seed=0, verbose=True):
+
     energies, coefficients = read_eigenstates(n_chain, n_site, carrier, output_folder)
     rng = np.random.default_rng(seed)
     b = rng.integers(n_site, size=(n_chain, n_chain))
@@ -85,8 +85,6 @@ def main(n_chain, n_site, V_inter, T, carrier, output_folder, lambda_0,
         k_err = np.sqrt((n_chain - 1) / n_chain * np.sum((k_jack - k_jack.mean())**2))
         print(f"Escape rate (Marcus, lambda_0={lambda_0} eV, {n_chain*(n_chain-1)} pairs): "
               f"{k_esc:.4e} +/- {k_err:.4e} s^-1")
-        print(f"  tau_esc = 1/k_esc = {1.0/k_esc:.4e} s "
-              f"= {1.0/k_esc * 1e12:.2f} ps")
 
     return k_esc
 
