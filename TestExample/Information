@@ -1,5 +1,17 @@
+MOBILITY EXAMPLE
 Running the file mobility_vs_disorder.py generates plots of mobility as calculated for different values of sigma_alpha_static.
  
-The file currently is set to calculate the values for beta= 0.1 eV and sigma_alpha_static for four values ranging form 0.07 eV to 0.1 eV. The range of values can be changed by respectively adding values in the array 'beta_list', and altering values of the variables starting_sigma, upto_sigma, number_of_points.
+The file currently is set to calculate the values for beta = 0.05 and 0.1 eV and sigma_alpha_static for six values ranging from 0.07 eV to 0.12 eV. The range of values can be changed by respectively adding values in the array 'beta_list', and altering values of the variables starting_sigma, upto_sigma, number_of_points.
 
 An example of the plot displaying the expected trends is in the folder labelled 'Reference', along with an example of input and mobility values. 
+
+3D MOBILITY EXAMPLE
+Running the file mobility3d_length.py generates a plot of the 3D mobility (mu_3D) as a function of the persistence length P, for different values of the inter-chain coupling V_inter.
+
+The main program is run once with the property 'mobility_3d'. Because P and V_inter enter only after the simulation, the curve for every P and V_inter is calculated from this single run, using the chain-averaged diffusivity along the chain (D1D) and the inter-chain escape rate (k_esc). The P values are L/2 (half the SRU length), 50 Å, and five further values up to 2000 Å.
+
+The file currently is set to calculate the values for V_inter = 0.001, 0.01 and 0.03 eV. The values can be changed in the array 'V_inter_list', and the range of P by altering the variables P_second, P_end and P_more_points. The remaining input parameters are set in the 'template' list inside the file.
+
+The plot also shows the rigid-chain limit (dashed line) and the Gaussian-chain limit at P = L/2 (dotted lines, one per V_inter). The curve approaches the Gaussian limit at P = L/2 only when P is much smaller than the distance travelled along the chain before escape, l = sqrt(D1D/k_esc); this is why the smallest V_inter matches the Gaussian limit most closely.
+
+Outputs (in TestExample): mu3d_vs_persistence.png (plot) and d3d_sweep_results.dat (numeric values, including k_esc, l and P/l for each V_inter).

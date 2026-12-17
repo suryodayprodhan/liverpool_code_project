@@ -1,5 +1,4 @@
 import numpy as np
-import scipy.sparse as sp
 
 kB = 8.617333262e-5      # eV/K   (Boltzmann constant)
 q = 1.0                  # elementary charge (eV per volt units)

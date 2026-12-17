@@ -10,7 +10,7 @@ For each (method, beta, sigma_alpha_static) it:
     2. Runs polymer_intra_chain_mobility.py in the parent directory.
     3. Reads mobility_list.dat and averages the mobility over all chains.
 
-Outputs two PNG plots inside Test_case:
+Outputs two PNG plots inside TestExample:
     mobility_steady_state.png   - avg mobility vs sigma_alpha_static (two beta lines)
     mobility_diffusivity.png    - avg mobility vs sigma_alpha_static (two beta lines)
 
@@ -36,7 +36,6 @@ import matplotlib.pyplot as plt
 script_dir  = os.path.dirname(os.path.abspath(__file__))      # TestExample/
 parent_dir  = os.path.dirname(script_dir)                     # contains main program
 main_script = os.path.join(parent_dir, 'polymer_intra_chain_mobility.py')
-template_in = os.path.join(parent_dir, 'DEFAULT_INPUT')
 mobility_list = os.path.join(parent_dir, 'mobility_list.dat')
 
 # ============================================================
@@ -83,12 +82,6 @@ def run_case(property_str, beta, sigma_alpha, tag):
     n_chain and n_site depend on the method.
     """
     lines = list(template)
-
-    # Method-dependent n_chain and n_site
-    if property_str == 'mobility_steady_state':
-        lines[4] = '200'     # n_site
-    elif property_str == 'mobility_diffusivity':
-        lines[4] = '600'    # n_site
 
     lines[3] = property_str          # property
     lines[7] = str(beta)             # beta

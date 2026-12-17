@@ -3,6 +3,7 @@
 # The user can choose -- 
 #	A. charge mobility within standard masters equation approach ('mobility_steady_state')
 # 	B. charge mobility from diffusivity via master equation + Einstein relation ('mobility_diffusivity')
+#	C. 3D charge mobility from intra-chain diffusivity, inter-chain escape rate and persistence length ('mobility_3d')
 
 # The Input file -- 
 #	I. default input: DEFAULT_INPUT
@@ -13,7 +14,7 @@
 
 # 	Main program:
 #	1. n_chain: No. of instances of the randomized 1D model Hamiltonian of the polymer; must be an integer and >=1
-#	2. property: Physical property to be determined; must be a string - either 'mobility_steady_state' or 'mobility_diffusivity' (optionally with 'ipr', 'll')
+#	2. property: Physical property to be determined; must be a string - either 'mobility_steady_state' or 'mobility_diffusivity' or 'mobility_3d' (optionally with 'ipr', 'll')
 
 
 #	Module 1:
@@ -35,11 +36,16 @@
 #   15. sru_length: SRU length
 #   16. carrier: carrier type; must be a string - either 'h' or 'e'
 
+#	Optional input (after the blank line that ends the main input; 'key = value', any order):
+#	V_inter: Inter-chain coupling (eV), > 0; required for 'mobility_3d'
+#	P: Persistence length of the chain (angstrom), > 0; required for 'mobility_3d'
+
 # INPUT FILE FORMAT SPECFICATION: 
 #   1ST LINE: STARTS WITH A # SYMBOL
 #   2ND LINE: KEEP IT BLANK
 #   LAST LINE: KEEP IT BLANK
 #   KEEP A BLANK SPACE BETWEEN MAIN INPUT AND OPTIONAL INPUT SECTION
+#   OPTIONAL INPUT LINES: 'key = value', e.g. 'V_inter = 0.01' and 'P = 50.0'
 
 
 # ******************************************************************************************************************************************************************************************** #
@@ -47,7 +53,6 @@
 import sys
 import random
 import numpy as np
-import os
 from pathlib import Path
 import check_input
 import static_disordered_hamiltonian
@@ -85,25 +90,32 @@ def main():
 
     with open(inputfilename,'r') as inputfile:
         lines=[line.strip() for line in inputfile]
-    if len(lines) <= 21:
-        n_chain=int(lines[2])
-        property=lines[3].strip().split() 
-        n_site=int(lines[4])
-        obc_or_pbc=lines[5]
-        alpha=float(lines[6])
-        beta=float(lines[7])
-        sigma_alpha_static=float(lines[8])
-        sigma_beta_static=float(lines[9])
-        rate_equation_type=lines[10]
-        sigma_alpha_dynamic=float(lines[11])
-        sigma_beta_dynamic=float(lines[12])
-        Lambda=float(lines[13])
-        T=float(lines[14])
-        field=float(lines[15])
-        sru_length=float(lines[16])
-        carrier=lines[17]
 
-        print('Main input reading - done')
+    n_chain=int(lines[2])
+    property=lines[3].strip().split()
+    n_site=int(lines[4])
+    obc_or_pbc=lines[5]
+    alpha=float(lines[6])
+    beta=float(lines[7])
+    sigma_alpha_static=float(lines[8])
+    sigma_beta_static=float(lines[9])
+    rate_equation_type=lines[10]
+    sigma_alpha_dynamic=float(lines[11])
+    sigma_beta_dynamic=float(lines[12])
+    Lambda=float(lines[13])
+    T=float(lines[14])
+    field=float(lines[15])
+    sru_length=float(lines[16])
+    carrier=lines[17]
+
+    print('Main input reading - done')
+
+# Read optional input section (already validated by check_input)
+
+    optional=check_input.parse_optional(lines)
+    if optional:
+        print('Optional input reading - done:',
+              ', '.join(f'{key} = {value}' for key, value in optional.items()))
 
     output_folder_path=Path('Output_Folder')
     output_folder_path.mkdir(exist_ok=True)
@@ -178,6 +190,11 @@ def main():
                 else:
                     print('Hopping rate between localized states are calculated',flush=True)
 
+            else:
+                print(f"Error - rate equation type '{rate_equation_type}' is not implemented yet; "
+                      "only 'marcus' is available; exit calculation",flush=True)
+                sys.exit(1)
+
 
         if 'mobility_steady_state' in property and rate_index == 0:
 
@@ -203,15 +220,25 @@ def main():
                     print('Intra-chain mobility is calculated from diffusivity',flush=True)
 
     if 'mobility_3d' in property:
-        V_inter = float(os.environ.get('V_INTER', '0.03'))
-        P = float(os.environ.get('P_PERSIST', '50.0'))
+        V_inter = optional['V_inter']
+        P = optional['P']
 
-        D_3D, mu_3D, index_3d = diffusivity3d.main( n_chain, n_site, sru_length, carrier, T, Lambda, output_folder, V_inter=V_inter, P=P) 
+        D_3D, mu_3D, index_3d, results_3d = diffusivity3d.main( n_chain, n_site, sru_length, carrier, T, Lambda, output_folder, V_inter=V_inter, P=P)
 
         if index_3d != 0:
             print('Error - 3D diffusivity calculation', flush=True)
         else:
             print(f'3D mobility = {mu_3D:.10e} cm^2/(V.s)', flush=True)
+
+#           Write the 3D transport results as 'label = value' (units in the header)
+
+            with open('mobility_3d.dat','w+') as mobility_3d_file:
+                mobility_3d_file.write(f'# 3D charge transport, V_inter = {V_inter} eV, P = {P} Angstrom\n')
+                mobility_3d_file.write('# Units: D1D, D_3D in cm^2/s; k_esc in s^-1; r2_esc in Angstrom^2; '
+                                       'l in Angstrom; mu_3D in cm^2/(V.s)\n')
+                for label in ('D1D','k_esc','r2_esc','l','D_3D','mu_3D'):
+                    mobility_3d_file.write(f'{label} = {results_3d[label]:.4e}\n')
+            print('3D transport results are written to mobility_3d.dat',flush=True)
     
     if any(string in property for string in ('mobility_steady_state','mobility_diffusivity' )):
         with open('mobility_list.dat','w+') as mobility_file:

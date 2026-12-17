@@ -21,7 +21,6 @@ SUBROUTINE marcus(ichain,n_site,sru_length,sigma_alpha_dynamic,sigma_beta_dynami
 
     integer(kind=I4) :: ii,jj,kk
     real(kind=DP) :: pi,hbar,kB,prefactor,kBT,field_eva,pbc_box_length,delta_E,lambda_total,rho_fcwt,coupling_element,junk
-    real(kind=DP), external :: gaussian_random_number
     real(kind=DP) :: abstol,dlamch
     real(kind=DP), allocatable :: S4(:)
     character(len=20) :: str
@@ -77,8 +76,8 @@ SUBROUTINE marcus(ichain,n_site,sru_length,sigma_alpha_dynamic,sigma_beta_dynami
 
 ! Precompute the per-state quartic sum S4(i) = sum_k C(k,i)**4.
 ! The reorganization energy separates as lambda_total(i,j) = (S4(i)+S4(j))*Lambda,
-! so this replaces the O(n_site) inner loop in calculate_reorg_energy with an
-! O(1) lookup, reducing the pair loop from O(n_site^3) to O(n_site^2) for this term.
+! so an O(1) lookup replaces an O(n_site) inner loop over sites, reducing the pair
+! loop from O(n_site^3) to O(n_site^2) for this term.
 
     allocate(S4(1:n_site))
     do ii=1,n_site
@@ -100,7 +99,7 @@ SUBROUTINE marcus(ichain,n_site,sru_length,sigma_alpha_dynamic,sigma_beta_dynami
                 call calculate_delta_E(ii,jj,obc_or_pbc,pbc_box_length,carrier,field_eva,delta_E)
 
 ! Reorganization energy for charge transfer from intial to final states
-! (precomputed separable form; equivalent to the original loop over kk)
+! (precomputed separable form: sum over sites kk of (C(kk,ii)**4+C(kk,jj)**4)*Lambda)
 
                 lambda_total=(S4(ii)+S4(jj))*Lambda
 
@@ -138,16 +137,16 @@ SUBROUTINE marcus(ichain,n_site,sru_length,sigma_alpha_dynamic,sigma_beta_dynami
                         write(*,*)'Error-negative hopping rate'
                         index=1
                         return
-                    if(k_hopping(ii,jj).lt.(2.0d0*abstol)) k_hopping(ii,jj)=0.0d0
                     endif
+                    if(k_hopping(ii,jj).lt.(2.0d0*abstol)) k_hopping(ii,jj)=0.0d0
                 elseif (carrier == 'h') then
                     k_hopping(n_site-ii+1,n_site-jj+1)=prefactor*coupling_element*rho_fcwt
                     if(k_hopping(n_site-ii+1,n_site-jj+1).lt.0.0d0) then 
                         write(*,*)'Error-negative hopping rate'
                         index=1
                         return
-                    if(k_hopping(n_site-ii+1,n_site-jj+1).lt.(2.0d0*abstol)) k_hopping(n_site-ii+1,n_site-jj+1)=0.0d0
                     endif
+                    if(k_hopping(n_site-ii+1,n_site-jj+1).lt.(2.0d0*abstol)) k_hopping(n_site-ii+1,n_site-jj+1)=0.0d0
                 endif
 
             endif
@@ -198,25 +197,6 @@ SUBROUTINE calculate_delta_E(ii,jj,obc_or_pbc,pbc_box_length,carrier,field,delta
         charge=1.0d0
         delta_E=-(E(jj)-E(ii)+charge*field*r_ij)
     endif
-
-   return
-
-END SUBROUTINE
-
-SUBROUTINE calculate_reorg_energy(ii,jj,n_site,Lambda,lambda_total)
-
-   use datatype
-   use paras
-   implicit none
-   integer(kind=I4), intent(in) :: n_site
-   real(kind=DP), intent(in) :: Lambda
-   integer(kind=I4) :: ii,jj,kk
-   real(kind=DP) :: lambda_total
-
-   lambda_total=0.0d0
-   do kk=1,n_site
-      lambda_total=lambda_total+(C(kk,ii)**4+C(kk,jj)**4)*Lambda
-   enddo
 
    return
 
